@@ -8,6 +8,91 @@ The version number is in `VERSION`. It reads `MAJOR.MINOR.PATCH`, with `-beta.N`
 A change to hooks or settings is active only once installed: run `./test-hooks.sh`, then `sudo ./install.sh`.
 Changes to `CLAUDE.md` and the docs need no install.
 
+## 1.0.0-beta.4 (2026-12-07)
+
+Batch D: config and settings. REMAINING.md Order 4 items 3, 4, 5, 9, 11, 17 and 20, the narrowed `.git/` deny,
+and Order 3 steps 2 and 3 (this repo's settings merge and SCOPE.md update). Installed and checked Dec 6 and 7:
+`./test-hooks.sh` 789 passed, 0 failed, tamper check run, no notes; the hooks diff shows only `claude-path`; the
+managed-settings diff is empty.
+
+**Changed: managed settings**
+- **Commands can't read more of your home folder** (item 4). The sandbox's `denyRead` adds shell history
+  (`~/.zsh_history`, `~/.bash_history`, `~/.zsh_sessions`, Python, Node, psql, MySQL and SQLite history),
+  Claude's own data (`~/.claude.json`, `~/.claude/projects`, `~/Library/Application Support/Claude`) and browser
+  data (Chrome, Brave, Arc, Firefox, Edge, Safari, `~/Library/Cookies`). It's still a list: the rest of your home
+  folder, other repos included, stays readable to commands.
+- **The `.git/` deny is narrowed** to the parts that run code or point git elsewhere: `config`,
+  `config.worktree`, `commondir`, `hooks/`, `info/`, `modules/`, `worktrees/`, `objects/info/alternates`,
+  `rebase-merge/`, `rebase-apply/`, `sequencer/`. git can now commit under the sandbox in a `"local"` project
+  (checked in a scratch project). path-guard and bash-guard still keep Claude's own tools out of all of `.git/`.
+- **Every MCP tool goes to the reviewer** (item 3): the scope-review matcher is `mcp__.*`, not
+  `mcp__adfree__.*`. MCP tools had met no guard at all.
+
+**Changed: the project template** (`templates/`, copied by `new-project.sh`)
+- **Denies the MCP tools that act outside every guard** (item 3, per project, your call): `mcp__terminal`,
+  `mcp__Claude_Browser`, `mcp__claude-in-chrome`, `mcp__computer-use`, `mcp__scheduled-tasks`,
+  `mcp__ccd_session__start_session`, `mcp__ccd_session__hand_off_to_session`, `mcp__ccd_session_mgmt`,
+  `RemoteTrigger`. Change the list in `templates/settings.json`'s `deny` array.
+- **Bypass mode is off** (`disableBypassPermissionsMode`, item 11), as managed settings already had it.
+- **The same `denyRead` additions and `.git/` narrowing** as managed settings.
+- **`scope.json` protects commit-time and virtualenv files by default** (item 9): `.pre-commit-config.yaml`, the
+  lefthook and lint-staged config files, and `.venv/bin/activate*`. Exact paths, no wildcards.
+
+**Changed: hooks**
+- **Hook start-up can't be hijacked through the environment** (item 5). Every hook starts `#!/bin/bash -p`, so
+  bash ignores `BASH_ENV`, `ENV`, `SHELLOPTS` and inherited functions, and finds `lib.sh` through `${0%/*}`
+  instead of running `dirname` from the inherited PATH.
+- **scope-review skips the desktop app's own tools** (task list, next-step box, chapters, panes). Every other
+  MCP tool is reviewed; if the app renames one, it's denied and the app breaks visibly.
+- **The tamper check requires your `settings.json` hooks block to equal the managed one** (item 17), so a
+  dropped matcher or event trips it. `test-hooks.sh` fails if managed settings, your `settings.json` or this
+  repo's settings set `disableAllHooks`.
+- **"Hooks are off here" warning** (item 20). In a folder without SCOPE.md, session-start looks in the folders
+  above and, for a git worktree, the main repo. If one has a SCOPE.md, you see a message naming it and telling
+  you to open Claude there. Nothing is blocked.
+
+**Docs**
+- README describes all of the above, and gives a settings merge for existing projects that combines arrays
+  (the old `jq -s '.[0] * .[1]'` replaced them, dropping a project's own rules). It only adds rules.
+
+**This repo**
+- `.claude/settings.json` merged with the template: 64 deny rules, 29 `denyRead` paths, bypass off, your 2 allow
+  rules kept. It applied live, without a restart.
+- `.claude/SCOPE.md` brought up to the template (all stricter), "This project" kept.
+
+**Side effects**
+- In a project with the new template settings, Claude can't use your terminal, the browsers, computer use,
+  scheduled tasks, or start and hand off sessions.
+- Every MCP tool other than the app's own waits on a reviewer call.
+- A commit from inside a git worktree or submodule still fails under the sandbox: git writes into
+  `.git/worktrees/` or `.git/modules/`.
+- The protected commit-time files stop Claude's file tools and bash-guard, but a script Claude runs can still
+  write them (no settings deny, unlike `.husky/`).
+- A tool run by Claude that reads shell history or browser data now fails.
+
+**Tests** (`test-hooks.sh`): 55 new checks (734 to 789). One expectation changed, with your OK: managed
+settings must deny the narrowed `.git/` list instead of `Edit(//**/.git/**)`.
+
+**Snags during the install** (both fixed, both Claude's)
+- The item 9 tests read `templates/`, which `install.sh` doesn't stage, so the staged run failed and
+  `install.sh` installed nothing (it failed closed). The tests now skip when the file is missing.
+- README's merge command first failed (jq took `a`/`b` as filters, not values). Fixed before you used it.
+
+**Settled along the way**
+- Claude Code's project folder is the folder you open, not the git root.
+- The desktop app shows a SessionStart `systemMessage`.
+- A settings deny applies to a running session as soon as the file changes.
+
+**Still open**
+- **Unlisted MCP tools rest on the reviewer** (deferred, your call). Asked about `mcp__visualize__read_me`, Haiku
+  answered ALLOW while its reason said Deny. Tools in the template's deny list are safe; others (the docs server,
+  for one) get through when the model slips.
+- **The sandbox proof for the narrowed `.git/` deny** moves to batch E. Claude refused the test write itself
+  from SCOPE.md, even with the reviewer off, so it never reached the sandbox.
+- **Unverified:** which shell Claude Code wraps hook commands in (`/bin/sh` reads none of `BASH_ENV`/`ENV`;
+  zsh would read `ZDOTDIR`).
+- Next: batch E (prove the sandbox).
+
 ## 1.0.0-beta.3 (2026-11-30)
 
 Batch C: hook code. REMAINING.md Order 4 items 2, 6, 7, 8, 10, 12, 15, 16, 18 and 19. Installed and checked

@@ -65,11 +65,13 @@ A fix for pandas issue [pandas-dev/pandas#71819](https://github.com/pandas-dev/p
 
 **claude-config** is a hardened setup for Claude Code on macOS: root-owned hooks and managed settings, the sandbox, per-project `scope.json` and `SCOPE.md`, two guard scripts (`bash-guard`, `path-guard`), a Haiku reviewer and daily logs. The moonshot turns it into a portable policy layer: rules written once and compiled into whatever enforcement each OS and AI agent offers, with a desktop app to edit, review and install them.
 
-- **Current release:** `1.0.0-beta.3` (2026-11-30), installed with 734 hook tests passing.
+- **Current release:** `1.0.0-beta.4` (2026-12-07), installed with 789 hook tests passing.
+  - **beta.4:** config and settings. Sandboxed commands can't read shell history, Claude's data or browser data; the `.git/` deny is narrowed so git can commit under the sandbox; every MCP tool goes to the reviewer; the project template denies MCP tools that act outside every guard and turns bypass mode off; hooks start with `bash -p` so the environment can't hijack them; the tamper check covers the user's hooks block. 55 new tests.
   - **beta.3:** closes ten gaps from a red-team review of the hook code: `..` paths, zsh glob qualifiers, curl limited to localhost, git pointed at a writable config, more file writers and secret file types, symlinks, and Bash calls over 4000 characters. 136 new tests.
   - **beta.2:** working rules only (float, plan, build; plans in `MILESTONES.md`). No hook changed.
   - **beta.1:** both guards refuse non-ASCII characters in Bash commands and file-tool paths, because macOS folds Unicode case and look-alike characters could get past the name rules.
-- **Next:** batch D, the config and settings.
+- **Still open:** MCP tools not on the template's deny list rely on the reviewer, which slipped once in testing.
+- **Next:** batch E, proving the sandbox.
 - **Versioning:** the beta number goes up when a change is big enough to be its own version. `1.0.0` ships with the frontend.
 
 - [Changelog](logs/CONFIG_CHANGELOG.md)
